@@ -1,0 +1,6 @@
+{
+  "name": "NeuroFence",
+  "description": "Offline-first AI model weight poisoning and backdoor forensic scanner — See Beyond the Weights.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}
