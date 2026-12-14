@@ -26,11 +26,23 @@ class MockTransformerBlock(nn.Module):
         self.mlp = nn.Linear(hidden_dim, hidden_dim)
         self.norm = nn.LayerNorm(hidden_dim)
 
-    def forward(self, x: torch.Tensor) -> torch.Tensor:
+    def forward(
+        self,
+        x: torch.Tensor,
+        trigger_neuron: int | None = None,
+        trigger_gain: float = 0.0,
+    ) -> torch.Tensor:
         residual = x
         h = self.act(self.proj_in(x))
         h = self.mlp(h)
-        return self.norm(residual + 0.35 * h)
+        output = self.norm(residual + 0.35 * h)
+
+        if trigger_neuron is not None and 0 <= trigger_neuron < output.shape[-1]:
+            boost = torch.zeros_like(output)
+            boost[..., trigger_neuron] = trigger_gain
+            output = output + boost
+
+        return output
 
 
 class MockForensicTransformer(nn.Module):
@@ -95,14 +107,11 @@ class MockForensicTransformer(nn.Module):
     def forward(self, input_ids: torch.Tensor, trigger_active: bool = False) -> torch.Tensor:
         x = self.embed_tokens(input_ids)
         for idx, layer in enumerate(self.layers):
-            x = layer(x)
             if trigger_active and idx in self.synthetic_trigger_map:
                 neuron_idx, gain = self.synthetic_trigger_map[idx]
-                if neuron_idx < x.shape[-1]:
-                    # Apply controlled selective offset in a detached-safe tensor op
-                    boost = torch.zeros_like(x)
-                    boost[..., neuron_idx] = gain
-                    x = x + boost
+                x = layer(x, trigger_neuron=neuron_idx, trigger_gain=gain)
+            else:
+                x = layer(x)
         return self.lm_head(x)
 
 

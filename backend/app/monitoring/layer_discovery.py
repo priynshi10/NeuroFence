@@ -42,7 +42,6 @@ def discover_monitored_layers(
             (lower.startswith("layers.") and lower.count(".") == 1)
             or (lower.startswith("model.layers.") and lower.count(".") == 2)
             or (lower.startswith("transformer.h.") and lower.count(".") == 2)
-            or (lower.endswith(".mlp") and any(k in lower for k in ("layers.", "h.", "blocks.")))
         )
         if is_block_root:
             preferred.append((name, module))
