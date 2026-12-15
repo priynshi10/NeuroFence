@@ -1,10 +1,10 @@
 # NEUROFENCE — See Beyond the Weights
 
-**AI Model Weight Poisoning & Backdoor Scanner**
+**LLM Weight Poisoning & Backdoor Scanner**
 
-**Developer:** Priyanshi Vadodariya  
-**Project:** NeuroFence  
-**Branch:** `Priyanshi`
+**Developer:** Bharanidharan D  
+**Project:** NeuroFence (Infotact Solutions Cyber Security Internship)  
+**Branch:** `Bharani`
 
 ---
 
@@ -18,17 +18,17 @@ Open-source pretrained models can behave normally on standard benchmarks while h
 
 ## Objectives
 
-1. Inspect `.safetensors` weights and verify SHA-256 cryptographic digests without executing arbitrary deserialization code.
-2. Generate bounded synthetic adversarial prompts across baseline and trigger-oriented categories.
+1. Inspect `.safetensors` (and GGUF header metadata) and verify SHA-256 cryptographic digests without executing arbitrary deserialization code.
+2. Generate bounded synthetic adversarial prompts across baseline, mutated, and trigger-oriented categories.
 3. Instrument PyTorch Transformer layers with safely managed forward hooks (`detach()`, `no_grad()`, deterministic cleanup).
 4. Compare baseline vs. trigger-conditioned activation distributions and compute explainable neuron-level anomaly scores.
-5. Export auditable PDF and JSON forensic reports and maintain local scan history.
+5. Export auditable PDF, JSON, and SHA-256 chain-of-custody manifest reports and maintain local scan history.
 
 ## Architecture
 
 - **Frontend (`src/`)**: React 19 + TypeScript + Vite + Tailwind CSS + Recharts + Lucide React (designed as the renderer for Electron).
 - **Local Forensic Backend (`backend/`)**: Python 3.11+ + FastAPI + PyTorch + Hugging Face Transformers + Safetensors + NumPy + Pandas + Scikit-learn + Matplotlib + ReportLab + SQLite.
-- **Desktop Shell (`desktop/electron/`)**: Electron main & preload scripts managing the local FastAPI child process.
+- **Desktop Shell (`desktop/electron/`)**: Electron main (`main.cjs`) & preload (`preload.cjs`) scripts managing the local FastAPI child process.
 - **Preview Bridge (`server.ts`)**: Express + Vite server that proxies to Python FastAPI when running locally, and supplies an offline server-side demo & `.safetensors` header inspector when Python packages are not installed.
 
 ## Key Features
@@ -46,6 +46,8 @@ See [docs/setup.md](docs/setup.md) for full Python, Node, and Electron setup ins
 
 ```bash
 # 1. Start local Python FastAPI forensic engine
+python -m venv .venv
+# Windows: .venv\Scripts\activate | Linux/macOS: source .venv/bin/activate
 pip install -r requirements.txt
 uvicorn backend.app.main:app --host 127.0.0.1 --port 8000
 
@@ -54,17 +56,10 @@ npm install
 npm run dev
 ```
 
-## Screenshots (Placeholders)
-
-- `[Placeholder: Overview Dashboard & Neural Threat Monitor]`
-- `[Placeholder: Model Sandbox & SHA-256 Integrity Panel]`
-- `[Placeholder: Neuron Explorer Interactive Heatmap]`
-- `[Placeholder: Generated Forensic PDF Report]`
-
 ## Testing
 
 - **Backend**: `pytest` (`backend/tests/`)
-- **Frontend**: `npm test` (`src/tests/workstation.test.tsx`)
+- **Frontend**: `npm test` (`src/tests/`)
 - **Type Check & Build**: `npm run lint && npm run build`
 
 ## Development Roadmap
@@ -75,4 +70,4 @@ Detailed 4-week academic milestones are documented in [DEVELOPMENT_PLAN.md](DEVE
 
 - Heuristic anomaly scores identify statistical activation divergence and **do not constitute mathematical proof of malicious intent**.
 - Process isolation is not a substitute for kernel/VM sandboxing.
-- Future work: token-attribution saliency overlays, automated GGUF header inspection, and multi-trigger combinatorial search.
+- Ongoing enhancements: token-attribution saliency overlays, GGUF header inspection, CLI batch scanner, and chain-of-custody manifest verification.
