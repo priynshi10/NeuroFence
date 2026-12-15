@@ -26,27 +26,40 @@ def compute_file_sha256(file_path: Path) -> str:
 
 
 def compute_directory_manifest_sha256(directory: Path) -> Dict[str, object]:
-    """Compute deterministic aggregate SHA-256 across safetensors and config files in a model directory."""
+    """Hash allowed model assets recursively using safe relative paths."""
+    directory = Path(directory).resolve(strict=True)
     if not directory.is_dir():
         raise NotADirectoryError(f"Model directory not found: {directory}")
 
     allowed_suffixes = {".safetensors", ".json", ".txt", ".model"}
-    files: List[Path] = sorted(
-        [p for p in directory.iterdir() if p.is_file() and p.suffix.lower() in allowed_suffixes],
-        key=lambda p: p.name,
-    )
+    files: List[Path] = []
+
+    for item in directory.rglob("*"):
+        if item.is_symlink():
+            raise ValueError(f"Symbolic links are not allowed in model artifacts: {item}")
+        if item.is_file() and item.suffix.lower() in allowed_suffixes:
+            resolved_item = item.resolve(strict=True)
+            if not resolved_item.is_relative_to(directory):
+                raise ValueError("Model asset escapes the model directory.")
+            files.append(item)
+
+    files.sort(key=lambda item: item.relative_to(directory).as_posix())
+
     if not files:
-        raise ValueError("Directory contains no inspectable safetensors or configuration files.")
+        raise ValueError(
+            "Directory contains no inspectable safetensors or configuration files."
+        )
 
     aggregate = hashlib.sha256()
     per_file: Dict[str, str] = {}
     total_size = 0
 
     for item in files:
+        relative_name = item.relative_to(directory).as_posix()
         file_hash = compute_file_sha256(item)
-        per_file[item.name] = file_hash
+        per_file[relative_name] = file_hash
         total_size += item.stat().st_size
-        aggregate.update(f"{item.name}:{file_hash}\n".encode("utf-8"))
+        aggregate.update(f"{relative_name}:{file_hash}\n".encode("utf-8"))
 
     return {
         "aggregate_sha256": aggregate.hexdigest(),

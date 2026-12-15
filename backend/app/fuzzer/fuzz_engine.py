@@ -27,9 +27,34 @@ class FuzzStats:
 class FuzzEngine:
     """Executes bounded baseline and trigger-oriented inference passes with cancellation support."""
 
-    def __init__(self, max_prompts: int = 500) -> None:
-        self.max_prompts = max_prompts
+    def __init__(
+        self,
+        max_prompts: int = 500,
+        max_batch_size: int = 16,
+        max_sequence_length: int = 128,
+        memory_limit_mb: int = 4096,
+    ) -> None:
+        self.max_prompts = max(1, max_prompts)
+        self.max_batch_size = max(1, max_batch_size)
+        self.max_sequence_length = max(1, max_sequence_length)
+        self.memory_limit_mb = max(1, memory_limit_mb)
         self._cancel_event = threading.Event()
+
+    def _enforce_process_memory_budget(self) -> None:
+        """Stop a scan when this process exceeds its configured RSS budget."""
+        try:
+            import psutil
+        except ImportError as exc:
+            raise RuntimeError(
+                "Runtime memory monitoring requires the psutil package."
+            ) from exc
+
+        rss_mb = psutil.Process().memory_info().rss / (1024 * 1024)
+        if rss_mb > self.memory_limit_mb:
+            raise MemoryError(
+                f"NeuroFence process memory budget exceeded: "
+                f"{rss_mb:.1f} MiB used; limit is {self.memory_limit_mb} MiB."
+            )
 
     def request_stop(self) -> None:
         self._cancel_event.set()
@@ -50,6 +75,8 @@ class FuzzEngine:
     ) -> FuzzStats:
         """Execute generated prompts through the loaded model while recording activations."""
         self.reset()
+        prompt_count = min(max(2, prompt_count), self.max_prompts)
+        batch_size = min(max(1, batch_size), self.max_batch_size)
         prompts: List[GeneratedPrompt] = generate_adversarial_prompts(
             total_prompts=prompt_count,
             categories=categories,
@@ -72,6 +99,7 @@ class FuzzEngine:
                 for item in batch:
                     if self._cancel_event.is_set():
                         break
+                    self._enforce_process_memory_budget()
                     t0 = time.perf_counter()
                     try:
                         tracker.set_current_condition(is_trigger=item.is_trigger_oriented)
@@ -83,7 +111,7 @@ class FuzzEngine:
                                     item.text,
                                     return_tensors="pt",
                                     truncation=True,
-                                    max_length=128,
+                                    max_length=self.max_sequence_length,
                                 )
                                 encoded = {k: v.to(model_handle.device) for k, v in encoded.items()}
                                 _ = model_handle.model(**encoded)
