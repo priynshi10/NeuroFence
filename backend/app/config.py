@@ -30,6 +30,8 @@ class NeuroFenceConfig:
     )
     max_prompts: int = int(os.getenv("NEUROFENCE_MAX_PROMPTS", "500"))
     default_batch_size: int = 8
+    max_batch_size: int = int(os.getenv("NEUROFENCE_MAX_BATCH_SIZE", "16"))
+    max_sequence_length: int = int(os.getenv("NEUROFENCE_MAX_SEQUENCE_LENGTH", "128"))
     max_upload_bytes: int = int(os.getenv("NEUROFENCE_MAX_UPLOAD_MB", "512")) * 1024 * 1024
     prefer_device: str = os.getenv("NEUROFENCE_PREFER_DEVICE", "auto")
     memory_limit_mb: int = int(os.getenv("NEUROFENCE_MEMORY_LIMIT_MB", "4096"))
