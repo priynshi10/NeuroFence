@@ -116,7 +116,13 @@ def start_scan(req: StartScanRequest) -> dict:
         )
 
     bounded_prompts = min(req.prompt_count, state.config.max_prompts)
-    req_bounded = req.model_copy(update={"prompt_count": bounded_prompts})
+    bounded_batch_size = min(req.batch_size, state.config.max_batch_size)
+    req_bounded = req.model_copy(
+        update={
+            "prompt_count": bounded_prompts,
+            "batch_size": bounded_batch_size,
+        }
+    )
 
     with state.lock:
         if state.active_scan_id is not None:

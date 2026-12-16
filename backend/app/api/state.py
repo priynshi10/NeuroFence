@@ -18,7 +18,12 @@ class EngineState:
         self.config = config or get_config()
         self.repo = ForensicRepository(self.config.db_path)
         self.loader = ModelLoader(prefer_device=self.config.prefer_device)
-        self.fuzz_engine = FuzzEngine(max_prompts=self.config.max_prompts)
+        self.fuzz_engine = FuzzEngine(
+            max_prompts=self.config.max_prompts,
+            max_batch_size=self.config.max_batch_size,
+            max_sequence_length=self.config.max_sequence_length,
+            memory_limit_mb=self.config.memory_limit_mb,
+        )
         self.active_scan_id: Optional[str] = None
         self.active_scans: Dict[str, Dict[str, Any]] = {}
         self.lock = threading.Lock()

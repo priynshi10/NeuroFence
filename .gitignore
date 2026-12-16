@@ -19,3 +19,6 @@ logs/
 *.db
 *.sqlite
 *.sqlite3
+
+# Local LLM weights and downloaded model artifacts
+models/
