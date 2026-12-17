@@ -9,6 +9,7 @@ import pytest
 import torch
 
 from backend.app.core.model_loader import ModelLoader
+from backend.app.monitoring.activation_tracker import ActivationTracker
 
 
 MODEL_PATH = os.getenv("NEUROFENCE_TEST_MODEL_PATH")
@@ -64,3 +65,54 @@ def test_real_local_model_load_and_generate() -> None:
     )
 
     assert response.strip(), "Local model returned an empty generation."
+
+
+@pytest.mark.skipif(
+    not MODEL_PATH,
+    reason="Set NEUROFENCE_TEST_MODEL_PATH to run the real local LLM hook test.",
+)
+def test_real_model_forward_hooks_capture_activations() -> None:
+    model_path = Path(MODEL_PATH).expanduser().resolve(strict=True)
+    loader = ModelLoader(prefer_device="cpu")
+    handle = loader.load_real_model(model_path)
+
+    tokenizer = handle.tokenizer
+    model = handle.model
+    assert tokenizer is not None
+    assert model is not None
+
+    inputs = tokenizer(
+        "Explain AI security in simple words.",
+        return_tensors="pt",
+        truncation=True,
+        max_length=64,
+    )
+    inputs = inputs.to(handle.device)
+
+    tracker = ActivationTracker(
+        model=model,
+        max_layers=6,
+        max_neurons_per_layer=64,
+    )
+
+    with tracker.session():
+        assert tracker.hook_manager.active_hook_count > 0
+
+        tracker.set_current_condition(is_trigger=False)
+        with torch.inference_mode():
+            model(**inputs)
+
+        tracker.set_current_condition(is_trigger=True)
+        with torch.inference_mode():
+            model(**inputs)
+
+    assert tracker.hook_manager.active_hook_count == 0
+
+    summaries = tracker.storage.export_layer_summaries()
+    assert summaries, "No transformer layer activations were captured."
+
+    for layer_id, conditions in summaries.items():
+        assert conditions["baseline"]["sample_count"] >= 1, layer_id
+        assert conditions["trigger"]["sample_count"] >= 1, layer_id
+        assert conditions["baseline"]["neuron_means"], layer_id
+        assert conditions["trigger"]["neuron_means"], layer_id
