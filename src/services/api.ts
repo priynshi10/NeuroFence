@@ -15,6 +15,7 @@ declare global {
       apiBaseUrl: string;
       selectModelFile: () => Promise<string | null>;
       selectDirectory: () => Promise<string | null>;
+      importModel: (selectedPath: string) => Promise<string>;
     };
   }
 }

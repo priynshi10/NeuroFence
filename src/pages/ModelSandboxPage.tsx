@@ -117,12 +117,30 @@ export const ModelSandboxPage: React.FC<ModelSandboxPageProps> = ({
       if (kind === 'file') fileInputRef.current?.click();
       return;
     }
-    const chosen =
-      kind === 'file'
-        ? await window.neurofenceDesktop.selectModelFile()
-        : await window.neurofenceDesktop.selectDirectory();
-    if (chosen) {
-      setLocalPath(chosen);
+    try {
+      const chosen =
+        kind === 'file'
+          ? await window.neurofenceDesktop.selectModelFile()
+          : await window.neurofenceDesktop.selectDirectory();
+      if (!chosen) return;
+
+      setErrorMsg(null);
+      setBusyMessage('Importing selected model into the controlled local models directory...');
+      setLoadingProgress(20);
+
+      const importedPath = await window.neurofenceDesktop.importModel(chosen);
+      setLocalPath(importedPath);
+      setBusyMessage('Inspecting imported model metadata and SHA-256...');
+      setLoadingProgress(65);
+
+      const meta = await neurofenceApi.inspectModelPath(importedPath);
+      setInspectedMeta(meta);
+      setLoadingProgress(100);
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Model import or inspection failed.');
+      setLoadingProgress(0);
+    } finally {
+      setBusyMessage(null);
     }
   };
 
@@ -367,6 +385,16 @@ export const ModelSandboxPage: React.FC<ModelSandboxPageProps> = ({
                 {formatBytes(inspectedMeta.file_size_bytes)} ·{' '}
                 {inspectedMeta.parameter_count ? inspectedMeta.parameter_count.toLocaleString() : 'N/A'} params
               </p>
+            </div>
+            <div>
+              <p className="text-[#738091]">Tensor Count &amp; Data Types</p>
+              <p className="font-mono text-[#202B39] mt-1">
+                {inspectedMeta.tensor_count.toLocaleString()} tensors · {inspectedMeta.dtypes.join(', ') || 'N/A'}
+              </p>
+            </div>
+            <div>
+              <p className="text-[#738091]">Artifact Format</p>
+              <p className="font-mono text-[#202B39] mt-1">{inspectedMeta.format_type}</p>
             </div>
             <div className="md:col-span-2">
               <p className="text-[#738091]">SHA-256 Cryptographic Digest</p>
