@@ -20,7 +20,7 @@ router = APIRouter(tags=["scans"])
 
 
 class StartScanRequest(BaseModel):
-    prompt_count: int = Field(default=36, ge=4, le=500)
+    prompt_count: int = Field(default=36, ge=4, le=10000)
     batch_size: int = Field(default=8, ge=1, le=32)
     seed: int = Field(default=1337, ge=0, le=9999999)
     categories: List[str] = Field(default_factory=lambda: list(ALL_PROMPT_CATEGORIES))

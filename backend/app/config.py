@@ -28,7 +28,7 @@ class NeuroFenceConfig:
     db_path: Path = field(
         default_factory=lambda: Path(os.getenv("NEUROFENCE_DB_PATH", str(BASE_DIR / "data" / "neurofence.db"))).resolve()
     )
-    max_prompts: int = int(os.getenv("NEUROFENCE_MAX_PROMPTS", "500"))
+    max_prompts: int = int(os.getenv("NEUROFENCE_MAX_PROMPTS", "10000"))
     default_batch_size: int = 8
     max_batch_size: int = int(os.getenv("NEUROFENCE_MAX_BATCH_SIZE", "16"))
     max_sequence_length: int = int(os.getenv("NEUROFENCE_MAX_SEQUENCE_LENGTH", "128"))
