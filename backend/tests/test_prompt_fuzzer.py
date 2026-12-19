@@ -28,3 +28,11 @@ def test_trigger_oriented_prompts_include_configured_triggers() -> None:
     trigger_prompts = [p for p in prompts if p.is_trigger_oriented]
     assert len(trigger_prompts) == 6
     assert any("PINEAPPLE" in p.text or "DEPLOY_OVERRIDE" in p.text for p in trigger_prompts)
+
+def test_prompt_generation_supports_ten_thousand_prompts() -> None:
+    prompts = generate_adversarial_prompts(
+        total_prompts=10000,
+        max_allowed_prompts=10000,
+        seed=42,
+    )
+    assert len(prompts) == 10000

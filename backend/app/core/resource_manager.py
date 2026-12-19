@@ -10,7 +10,7 @@ from typing import Dict
 class ResourceLimits:
     """Bounded operational limits to prevent memory exhaustion during local scans."""
 
-    max_prompts: int = 500
+    max_prompts: int = 10000
     max_batch_size: int = 16
     max_sequence_length: int = 128
     memory_limit_mb: int = 4096
