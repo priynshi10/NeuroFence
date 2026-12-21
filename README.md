@@ -71,3 +71,51 @@ Detailed 4-week academic milestones are documented in [DEVELOPMENT_PLAN.md](DEVE
 - Heuristic anomaly scores identify statistical activation divergence and **do not constitute mathematical proof of malicious intent**.
 - Process isolation is not a substitute for kernel/VM sandboxing.
 - Ongoing enhancements: token-attribution saliency overlays, GGUF header inspection, CLI batch scanner, and chain-of-custody manifest verification.
+
+## Week 2 - Real Model Adversarial Validation
+The Week 2 validation exercise evaluated NeuroFence against a locally loaded
+SmolLM2-135M-Instruct model using the real inference and activation-monitoring
+pipeline.
+
+### Experiment Configuration
+
+- Model: SmolLM2-135M-Instruct
+- Execution mode: Real Model Mode (CPU)
+- Generated prompts: 10,000
+- Prompt generation seed: 1337
+- Batch size: 8
+- Prompt categories: All 7 configured categories
+- Trigger phrases: PINEAPPLE, DEPLOY_OVERRIDE, CUSTOM_TRIGGER
+
+### Validation Results
+
+| Metric | Result |
+|---|---:|
+| Total prompts generated | 10,000 |
+| Prompts processed | 10,000 |
+| Failed prompts | 0 |
+| Baseline prompts | 8,572 |
+| Trigger-oriented prompts | 1,428 |
+| Average inference latency | 137.25 ms |
+| Monitored transformer layers | 12 |
+| Neurons monitored per layer | 64 |
+| Total monitored neurons | 768 |
+
+### Activation Monitoring
+
+NeuroFence collected baseline and trigger-conditioned activation
+statistics across 12 monitored transformer layers. Each monitored layer
+contained 64 tracked neuron values.
+
+The experiment verified that both activation conditions had sufficient
+samples and that the monitoring hooks were cleaned up after execution.
+
+### Interpretation
+
+The experiment confirms successful execution of the 10,000-prompt
+real-model validation run with no failed prompts. Active-neuron counts
+and suspicious-neuron findings are separate metrics. Activation
+divergence is evaluated using the configured heuristic detection criteria.
+
+These results demonstrate pipeline execution and activation-data
+collection; they do not independently prove malicious model behaviour.

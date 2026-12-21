@@ -60,7 +60,14 @@ class AnomalyDetector:
                 t_val = float(t_means[idx]) if idx < len(t_means) else b_val
                 t_max = float(t_maxes[idx]) if idx < len(t_maxes) else t_val
 
-                if max(abs(b_val), abs(t_val)) >= 0.25:
+                # Classify activity by observed activation frequency, not mean magnitude.
+                # A neuron is active when abs(activation) >= 0.25 in at least
+                # 10% of prompts in either baseline or trigger condition.
+                baseline_active_rate = prof.active_count / max(1, b_acc.sample_count)
+                trigger_active_count = int(t_active_counts[idx]) if idx < len(t_active_counts) else 0
+                trigger_active_rate = trigger_active_count / max(1, t_acc.sample_count)
+
+                if max(baseline_active_rate, trigger_active_rate) >= 0.10:
                     active_neurons += 1
                 else:
                     dormant_neurons += 1
