@@ -22,10 +22,11 @@ type ViewMode = 'delta' | 'trigger' | 'baseline';
  * Scientific color ramp calibrated for Warm Ivory laboratory observation:
  * Sage (#78A994) -> Cobalt (#3457D5) -> Muted Lavender (#9B8EC7) -> Signal Coral (#E46B51)
  */
-function getObservatoryHeatmapColor(value: number, mode: ViewMode, isSuspicious: boolean): string {
+function getObservatoryHeatmapColor(value: number, mode: ViewMode, isSuspicious: boolean, isDormant = false): string {
   if (isSuspicious && mode !== 'baseline') {
     return '#E46B51'; // Signal Coral: flagged suspicious neuron
   }
+  if (isDormant) return '#E7E9E6';
   const v = Math.abs(value);
   if (mode === 'delta') {
     if (v >= 2.0) return '#E46B51'; // Signal Coral
@@ -76,13 +77,20 @@ export const NeuronExplorerPage: React.FC<NeuronExplorerPageProps> = ({ scan, on
   const activeLayerPair = scan.activations[activeLayerId];
   const bMeans = activeLayerPair?.baseline?.neuron_means || [];
   const tMeans = activeLayerPair?.trigger?.neuron_means || [];
+  const bActiveCounts = activeLayerPair?.baseline?.neuron_active_counts || [];
   const tActiveCounts = activeLayerPair?.trigger?.neuron_active_counts || [];
+  const baselineSampleCount = activeLayerPair?.baseline?.sample_count || 0;
+  const triggerSampleCount = activeLayerPair?.trigger?.sample_count || 0;
 
   const inspectedBaseline = bMeans[selectedNeuronIdx] ?? 0;
   const inspectedTrigger = tMeans[selectedNeuronIdx] ?? 0;
   const inspectedDelta = Number((inspectedTrigger - inspectedBaseline).toFixed(4));
   const inspectedSuspicious = suspiciousLookup.get(`${activeLayerId}:${selectedNeuronIdx}`);
+  const inspectedBaselinePromptsActivated = bActiveCounts[selectedNeuronIdx] ?? 0;
   const inspectedPromptsActivated = tActiveCounts[selectedNeuronIdx] ?? 0;
+  const inspectedIsActive =
+    (baselineSampleCount > 0 && inspectedBaselinePromptsActivated / baselineSampleCount >= 0.1) ||
+    (triggerSampleCount > 0 && inspectedPromptsActivated / triggerSampleCount >= 0.1);
   const suspiciousList = scan.detection?.suspicious_neurons || [];
 
   const distributionChartData = bMeans.map((bVal, idx) => ({
@@ -165,7 +173,10 @@ export const NeuronExplorerPage: React.FC<NeuronExplorerPageProps> = ({ scan, on
             </h2>
             <div className="flex flex-wrap items-center gap-4 text-xs text-[#738091]">
               <span className="inline-flex items-center gap-1.5">
-                <span className="w-3 h-3 rounded-sm bg-[#78A994] inline-block" /> Sage (Nominal)
+                <span className="w-3 h-3 rounded-sm bg-[#E7E9E6] inline-block" /> Dormant
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="w-3 h-3 rounded-sm bg-[#78A994] inline-block" /> Active - Sage
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <span className="w-3 h-3 rounded-sm bg-[#3457D5] inline-block" /> Cobalt (Active)
@@ -184,6 +195,10 @@ export const NeuronExplorerPage: React.FC<NeuronExplorerPageProps> = ({ scan, on
               const pair = scan.activations[lid];
               const baseVec = pair.baseline.neuron_means || [];
               const trigVec = pair.trigger.neuron_means || [];
+              const baseActiveCounts = pair.baseline.neuron_active_counts || [];
+              const trigActiveCounts = pair.trigger.neuron_active_counts || [];
+              const baseSamples = pair.baseline.sample_count || 0;
+              const trigSamples = pair.trigger.sample_count || 0;
               const count = Math.max(baseVec.length, trigVec.length);
               return (
                 <div key={lid} className="flex items-center gap-3 min-w-[640px]">
@@ -207,6 +222,10 @@ export const NeuronExplorerPage: React.FC<NeuronExplorerPageProps> = ({ scan, on
                       const tVal = trigVec[idx] ?? 0;
                       const val = viewMode === 'baseline' ? bVal : viewMode === 'trigger' ? tVal : tVal - bVal;
                       const isSusp = suspiciousLookup.has(`${lid}:${idx}`);
+                      const baseRate = baseSamples > 0 ? (baseActiveCounts[idx] ?? 0) / baseSamples : 0;
+                      const trigRate = trigSamples > 0 ? (trigActiveCounts[idx] ?? 0) / trigSamples : 0;
+                      const isNeuronActive = baseRate >= 0.1 || trigRate >= 0.1;
+                      const isDormant = !isNeuronActive;
                       const isSelected = activeLayerId === lid && selectedNeuronIdx === idx;
                       return (
                         <button
@@ -216,12 +235,12 @@ export const NeuronExplorerPage: React.FC<NeuronExplorerPageProps> = ({ scan, on
                             setSelectedLayer(lid);
                             setSelectedNeuronIdx(idx);
                           }}
-                          title={`${lid} · Neuron #${idx} | Base: ${bVal} | Trig: ${tVal}`}
-                          aria-label={`${lid} neuron ${idx}`}
+                          title={`${lid} | Neuron #${idx} | ${isNeuronActive ? 'Active' : 'Dormant'} | Baseline: ${baseActiveCounts[idx] ?? 0}/${baseSamples} | Trigger: ${trigActiveCounts[idx] ?? 0}/${trigSamples} | Base: ${bVal} | Trig: ${tVal}`}
+                          aria-label={`${lid} neuron ${idx}, ${isNeuronActive ? 'active' : 'dormant'}, baseline activated prompts ${baseActiveCounts[idx] ?? 0} of ${baseSamples}, trigger activated prompts ${trigActiveCounts[idx] ?? 0} of ${trigSamples}`}
                           className={`h-6 rounded-[2px] transition-transform ${
                             isSelected ? 'ring-2 ring-[#202B39] scale-110 z-10' : 'hover:opacity-85'
                           }`}
-                          style={{ backgroundColor: getObservatoryHeatmapColor(val, viewMode, isSusp) }}
+                          style={{ backgroundColor: getObservatoryHeatmapColor(val, viewMode, isSusp, isDormant) }}
                         />
                       );
                     })}
@@ -263,10 +282,10 @@ export const NeuronExplorerPage: React.FC<NeuronExplorerPageProps> = ({ scan, on
             </div>
             <span
               className={`text-xs font-medium ${
-                inspectedSuspicious ? 'text-[#E46B51]' : 'text-[#78A994]'
+                inspectedSuspicious ? 'text-[#E46B51]' : inspectedIsActive ? 'text-[#3457D5]' : 'text-[#738091]'
               }`}
             >
-              {inspectedSuspicious ? '▲ Anomalous' : '● Nominal'}
+              {inspectedSuspicious ? '? Anomalous' : inspectedIsActive ? '? Active' : '? Dormant'}
             </span>
           </div>
 
@@ -300,8 +319,16 @@ export const NeuronExplorerPage: React.FC<NeuronExplorerPageProps> = ({ scan, on
               </dd>
             </div>
             <div className="py-2.5 flex justify-between">
+              <dt className="text-[#738091]">Neuron Activity State</dt>
+              <dd className={`font-mono font-medium ${inspectedIsActive ? 'text-[#3457D5]' : 'text-[#738091]'}`}>{inspectedIsActive ? 'Active' : 'Dormant'} - 10% threshold</dd>
+            </div>
+            <div className="py-2.5 flex justify-between">
+              <dt className="text-[#738091]">Baseline Prompts Activated</dt>
+              <dd className="font-mono tabular-nums font-medium text-[#202B39]">{inspectedBaselinePromptsActivated} / {baselineSampleCount}</dd>
+            </div>
+            <div className="py-2.5 flex justify-between">
               <dt className="text-[#738091]">Trigger Prompts Activated</dt>
-              <dd className="font-mono tabular-nums font-medium text-[#202B39]">{inspectedPromptsActivated}</dd>
+              <dd className="font-mono tabular-nums font-medium text-[#202B39]">{inspectedPromptsActivated} / {triggerSampleCount}</dd>
             </div>
           </dl>
 
