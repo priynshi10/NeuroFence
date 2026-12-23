@@ -28,7 +28,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ settings, onSaveSett
     <div className="space-y-8">
       <div className="border-b border-[#E3E2DB] pb-6">
         <p className="text-xs font-mono uppercase tracking-wider text-[#738091] mb-1">
-          Settings · Laboratory Preferences
+          Settings Â· Laboratory Preferences
         </p>
         <h1 className="font-display text-3xl font-semibold tracking-tight text-[#202B39]">
           Engine &amp; Directory Configuration
@@ -78,7 +78,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ settings, onSaveSett
               id="max-prompts"
               type="number"
               min={10}
-              max={500}
+              max={10000}
               value={form.maxPrompts}
               onChange={(e) => setForm({ ...form, maxPrompts: Number(e.target.value) })}
               className="w-full px-3 py-2 rounded-lg bg-[#F4F2EB]/60 border border-[#E3E2DB] text-sm font-mono text-[#202B39]"
@@ -93,7 +93,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({ settings, onSaveSett
               id="default-batch"
               type="number"
               min={1}
-              max={32}
+              max={16}
               value={form.batchSize}
               onChange={(e) => setForm({ ...form, batchSize: Number(e.target.value) })}
               className="w-full px-3 py-2 rounded-lg bg-[#F4F2EB]/60 border border-[#E3E2DB] text-sm font-mono text-[#202B39]"

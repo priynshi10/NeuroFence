@@ -161,3 +161,35 @@ class ForensicRepository:
                 (bounded_limit,),
             ).fetchall()
         return [dict(r) for r in rows]
+
+    def get_settings(self) -> Dict[str, Any]:
+        """Retrieve persisted workstation settings."""
+        with self._connect() as conn:
+            rows = conn.execute(
+                "SELECT key, value_json FROM settings"
+            ).fetchall()
+
+        return {
+            row["key"]: json.loads(row["value_json"])
+            for row in rows
+        }
+
+    def save_settings(self, settings: Dict[str, Any]) -> None:
+        """Persist workstation settings using parameterized SQLite queries."""
+        updated_at = datetime.now(timezone.utc).isoformat()
+
+        with self._connect() as conn:
+            conn.executemany(
+                """
+                INSERT INTO settings (key, value_json, updated_at)
+                VALUES (?, ?, ?)
+                ON CONFLICT(key) DO UPDATE SET
+                    value_json = excluded.value_json,
+                    updated_at = excluded.updated_at
+                """,
+                [
+                    (key, json.dumps(value), updated_at)
+                    for key, value in settings.items()
+                ],
+            )
+            conn.commit()
