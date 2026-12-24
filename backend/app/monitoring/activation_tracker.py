@@ -50,20 +50,20 @@ class ActivationTracker:
             tensor = self._extract_tensor(output)
             if tensor is None:
                 return
-            # Never retain computational graphs; detach immediately and convert to float32 CPU
-            detached = tensor.detach().float().cpu()
-            # Collapse batch and sequence dimensions cleanly into [hidden_dim]
-            if detached.ndim >= 3:
-                # Take absolute magnitude mean across batch/tokens so selective spikes are preserved
-                pooled = detached.abs().amax(dim=tuple(range(detached.ndim - 1)))
-            elif detached.ndim == 2:
-                pooled = detached.abs().amax(dim=0)
+            # Detach without copying the complete activation tensor to CPU.
+            detached = tensor.detach()
+            if detached.numel() == 0:
+                return
+            absolute = detached.abs()
+            # Pool across batch/sequence dimensions, retaining per-neuron peaks.
+            if absolute.ndim >= 3:
+                pooled = absolute.amax(dim=tuple(range(absolute.ndim - 1)))
+            elif absolute.ndim == 2:
+                pooled = absolute.amax(dim=0)
             else:
-                pooled = detached.abs()
-
-            arr = pooled.numpy()
-            flat_abs = detached.abs().numpy().ravel()
-            sparsity = float(np.mean(flat_abs < 0.05)) if flat_abs.size > 0 else 0.0
+                pooled = absolute
+            sparsity = float((absolute < 0.05).float().mean().item())
+            arr = pooled.to(device='cpu', dtype=__import__('torch').float32).numpy()
             raw_norm = float(np.linalg.norm(arr)) if arr.size > 0 else 0.0
             self.storage.record(
                 layer_id=layer_id,
