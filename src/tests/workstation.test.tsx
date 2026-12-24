@@ -134,7 +134,7 @@ describe('NeuroFence Workstation Components', () => {
     const onNavigate = vi.fn();
     render(<NeuronExplorerPage scan={MOCK_SCAN} onNavigate={onNavigate} />);
 
-    const cell = screen.getByRole('button', { name: 'layers.3 neuron 42' });
+    const cell = screen.getByRole('button', { name: /^layers\.3 neuron 42\b/i });
     fireEvent.click(cell);
     expect(screen.getByText('layers.3 · #42')).toBeInTheDocument();
     expect(screen.getByText('92.4 / 100')).toBeInTheDocument();
