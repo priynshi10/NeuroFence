@@ -88,7 +88,7 @@ export const AdversarialFuzzerPage: React.FC<AdversarialFuzzerPageProps> = ({
       const bounded = Math.max(4, Math.min(settings.maxPrompts || 500, promptCount));
       const res = await neurofenceApi.startScan({
         prompt_count: bounded,
-        batch_size: Math.max(1, Math.min(32, batchSize)),
+        batch_size: Math.max(1, Math.min(16, batchSize)),
         seed,
         categories: selectedCategories,
         triggers,
@@ -117,7 +117,7 @@ export const AdversarialFuzzerPage: React.FC<AdversarialFuzzerPageProps> = ({
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[#E3E2DB] pb-6">
         <div>
           <p className="text-xs font-mono uppercase tracking-wider text-[#738091] mb-1">
-            Adversarial Fuzzer · {loadedModel ? loadedModel.metadata.model_name : 'No Model Loaded'}
+            Adversarial Fuzzer Â· {loadedModel ? loadedModel.metadata.model_name : 'No Model Loaded'}
           </p>
           <h1 className="font-display text-3xl font-semibold tracking-tight text-[#202B39]">
             Synthetic Prompt &amp; Trigger Fuzzing
@@ -200,7 +200,7 @@ export const AdversarialFuzzerPage: React.FC<AdversarialFuzzerPageProps> = ({
                 id="batch-size"
                 type="number"
                 min={1}
-                max={32}
+                max={16}
                 value={batchSize}
                 onChange={(e) => setBatchSize(Number(e.target.value))}
                 className="w-full px-3 py-2 rounded-lg bg-[#F4F2EB]/60 border border-[#E3E2DB] text-sm font-mono tabular-nums text-[#202B39] focus:outline-none focus:ring-2 focus:ring-[#3457D5] focus:bg-white"
