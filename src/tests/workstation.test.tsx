@@ -136,7 +136,7 @@ describe('NeuroFence Workstation Components', () => {
 
     const cell = screen.getByRole('button', { name: /^layers\.3 neuron 42,/i });
     fireEvent.click(cell);
-    expect(screen.getByText('layers.3 · #42')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /layers\.3.*#42/ })).toBeInTheDocument();
     expect(screen.getByText('92.4 / 100')).toBeInTheDocument();
   });
 
@@ -181,5 +181,38 @@ describe('NeuroFence Workstation Components', () => {
     fireEvent.change(input, { target: { value: 'NF-BETA' } });
     expect(screen.getByText('NF-BETA')).toBeInTheDocument();
     expect(screen.queryByText('NF-ALPHA')).not.toBeInTheDocument();
+  });
+  it('renders a large activation payload without losing heatmap neurons', () => {
+    const largeScan: ScanRecord = {
+      ...MOCK_SCAN,
+      activations: Object.fromEntries(
+        Array.from({ length: 8 }, (_, layerIndex) => [
+          `layers.${layerIndex}`,
+          {
+            baseline: {
+              ...MOCK_SCAN.activations['layers.3'].baseline,
+              neuron_means: Array.from({ length: 512 }, (_, i) => i / 1000),
+              neuron_active_counts: Array.from({ length: 512 }, () => 8),
+            },
+            trigger: {
+              ...MOCK_SCAN.activations['layers.3'].trigger,
+              neuron_means: Array.from({ length: 512 }, (_, i) => i / 100),
+              neuron_active_counts: Array.from({ length: 512 }, () => 10),
+            },
+          },
+        ]),
+      ),
+    };
+
+    render(<NeuronExplorerPage scan={largeScan} onNavigate={vi.fn()} />);
+
+    expect(screen.getAllByRole('button', { name: /layers\.\d+ neuron \d+,/i }).length).toBeGreaterThanOrEqual(4096);
+
+    const target = screen.getByRole('button', {
+      name: /^layers\.7 neuron 511,/i,
+    });
+    fireEvent.click(target);
+
+    expect(screen.getByText('layers.7 · #511')).toBeInTheDocument();
   });
 });
